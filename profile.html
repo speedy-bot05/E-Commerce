@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Profile - 3N Home Decor</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body onload="initProfilePage()">
+
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="index.html">3N Home Decor</a>
+      <div class="d-flex flex-grow-1 justify-content-center align-items-center">
+        <input id="searchInput" class="form-control me-2 w-50" type="search" placeholder="Search for home decor..." oninput="onSearchChange()">
+        <select id="filterSelect" class="form-select w-auto ms-2" onchange="onFilterChange()">
+          <option value="all">All</option>
+          <option value="furniture">Furniture</option>
+          <option value="lighting">Lighting</option>
+          <option value="decor">Decor</option>
+          <option value="textiles">Textiles</option>
+          <option value="plants">Plants</option>
+        </select>
+      </div>
+
+      <div id="navUser" class="d-flex align-items-center gap-2"></div>
+    </div>
+  </nav>
+
+  <main class="container py-5">
+    <div class="row">
+      <!-- Left: profile card -->
+      <div class="col-md-4">
+        <div class="card p-3 text-center">
+          <img id="profilePic" src="https://picsum.photos/seed/profile/120/120" alt="profile" class="rounded-circle mb-2" width="120" height="120">
+          <h5 id="profileName">User</h5>
+          <p id="profileEmail" class="text-muted"></p>
+          <button class="btn btn-outline-danger btn-sm mt-2" onclick="logout()">Logout</button>
+        </div>
+
+        <div class="card mt-3 p-3">
+          <h6>Order Summary</h6>
+          <div id="orderSummary" class="small text-muted">No orders yet.</div>
+        </div>
+      </div>
+
+      <!-- Right: tabs for Cart, To Pay, Shipping, To Receive, To Review, Returns -->
+      <div class="col-md-8">
+        <ul class="nav nav-tabs" id="profileTabs" role="tablist">
+          <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabCart" onclick="updateCartDisplay()">Cart</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabToPay" onclick="displayOrdersInTabs()">To Pay</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabShipping" onclick="displayOrdersInTabs()">Shipping</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabToReceive">To Receive</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabToReview">To Review</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabReturns" onclick="displayReturns()">Returns</button></li>
+        </ul>
+
+        <div class="tab-content mt-3">
+          <div class="tab-pane fade show active" id="tabCart">
+            <!-- Empty Cart Message -->
+            <div id="emptyCartMessage" class="text-center py-5" style="display: none;">
+              <h4 class="mb-3">Your Shopping Cart is Empty!</h4>
+              <p class="mb-4 text-muted">Browse our awesome deals and put it in your shopping cart now!</p>
+              <button id="goShopBtn" class="btn btn-primary btn-lg" onclick="goShopping()">Go Shop Now!</button>
+            </div>
+
+            <!-- Cart Items (shown when cart has items) -->
+            <div id="cartList"></div>
+            
+            <div id="checkoutButtonContainer" class="mt-3 d-flex justify-content-between">
+              <button id="checkoutBtn" class="btn btn-primary" onclick="proceedToCheckout()" style="display: none;">Proceed to Checkout</button>
+              <button id="continueShoppingBtn" class="btn btn-secondary" onclick="goShopping()" style="display: none;">Continue Shopping</button>
+            </div>
+          </div>
+
+          <div class="tab-pane fade" id="tabToPay">
+            <div id="toPayList"></div>
+          </div>
+
+          <div class="tab-pane fade" id="tabShipping">
+            <div id="shippingList"></div>
+          </div>
+
+          <div class="tab-pane fade" id="tabToReceive">
+            <div id="toReceiveList"></div>
+          </div>
+
+          <div class="tab-pane fade" id="tabToReview">
+            <div id="toReviewList"></div>
+          </div>
+
+          <div class="tab-pane fade" id="tabReturns">
+            <div id="returnsList"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Checkout Modal -->
+  <div class="modal fade" id="checkoutModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Checkout</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          
+          <!-- Address Section -->
+          <div class="mb-4">
+            <h6 class="mb-3">Delivery Address</h6>
+            <div id="addressDisplay" class="border rounded p-3 mb-3" style="display: none;">
+              <p id="addressText" class="mb-0"></p>
+              <button class="btn btn-sm btn-outline-primary mt-2" onclick="editAddress()">Change Address</button>
+            </div>
+            <button id="addAddressBtn" class="btn btn-outline-primary w-100 p-4" onclick="addAddress()" style="display: none;">
+              <h5>➕</h5>
+              <p class="mb-0">Add Address</p>
+            </button>
+          </div>
+
+          <!-- Order Summary -->
+          <div class="mb-4">
+            <h6 class="mb-3">Order Summary</h6>
+            <div id="checkoutItemsList" class="border rounded p-3"></div>
+          </div>
+
+          <!-- Delivery Options -->
+          <div class="mb-4">
+            <h6 class="mb-3">Delivery Options</h6>
+            <div id="deliveryOptions" class="d-grid gap-2"></div>
+          </div>
+
+          <!-- Payment Method -->
+          <div class="mb-4">
+            <h6 class="mb-3">Payment Method</h6>
+            <div id="paymentOptions" class="d-grid gap-2">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="paymentMethod" id="cod" value="COD" checked>
+                <label class="form-check-label" for="cod">Cash on Delivery (COD)</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="paymentMethod" id="gcash" value="GCash">
+                <label class="form-check-label" for="gcash">GCash</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="paymentMethod" id="card" value="Credit/Debit Card">
+                <label class="form-check-label" for="card">Credit/Debit Card</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="paymentMethod" id="wallet" value="3N Wallet">
+                <label class="form-check-label" for="wallet">3N Wallet</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pricing Summary -->
+          <div class="border-top pt-3">
+            <div class="d-flex justify-content-between mb-2">
+              <span>Store Discount:</span>
+              <span id="storeDiscount">-₱0.00</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+              <span>Shipping Fee:</span>
+              <span id="shippingFee">₱0.00</span>
+            </div>
+            <div class="d-flex justify-content-between mb-3">
+              <span>Subtotal:</span>
+              <span id="subtotal">₱0.00</span>
+            </div>
+
+            <div class="mb-3">
+              <h6 class="mb-2">Free Shipping Vouchers</h6>
+              <select id="freeShippingVoucher" class="form-select form-select-sm">
+                <option value="">No voucher selected</option>
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <h6 class="mb-2">Voucher & Code</h6>
+              <div class="input-group input-group-sm">
+                <input type="text" id="voucherCode" class="form-control" placeholder="Enter voucher code">
+                <button class="btn btn-outline-secondary" onclick="applyVoucher()">Apply</button>
+              </div>
+            </div>
+
+            <hr>
+
+            <div class="d-flex justify-content-between mb-3">
+              <h6 class="mb-0">Total Amount:</h6>
+              <h6 id="totalAmount" class="mb-0">₱0.00</h6>
+            </div>
+
+            <button class="btn btn-success w-100 btn-lg" onclick="placeOrderWithDisable()">Place Order</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal for Order -->
+  <div class="modal fade" id="successModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-center">
+        <div class="modal-body py-5">
+          <div class="mb-4">
+            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-success">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h4 class="mb-3">Order Placed Successfully!</h4>
+          <p class="text-muted mb-4">Thank you for your purchase. Your order is being processed.</p>
+          <div class="alert alert-info" role="alert">
+            <h5 class="mb-0">Redirecting in <span id="countdown">3</span>s...</h5>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cancel Order Modal -->
+  <div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Cancel Order</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-3">Please select a reason for canceling your order:</p>
+          <div class="d-grid gap-2">
+            <div class="form-check">
+              <input class="form-check-input cancel-reason" type="radio" name="cancelReason" id="reason1" value="Found Cheap Items Elsewhere" onchange="toggleOtherReasonField()">
+              <label class="form-check-label" for="reason1">Found Cheap Items Elsewhere</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input cancel-reason" type="radio" name="cancelReason" id="reason2" value="Accidentally Bought Duplicate Items" onchange="toggleOtherReasonField()">
+              <label class="form-check-label" for="reason2">Accidentally Bought Duplicate Items</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input cancel-reason" type="radio" name="cancelReason" id="reason3" value="Changed My Mind" onchange="toggleOtherReasonField()">
+              <label class="form-check-label" for="reason3">Changed My Mind</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input cancel-reason" type="radio" name="cancelReason" id="reason4" value="Items Out of Stock" onchange="toggleOtherReasonField()">
+              <label class="form-check-label" for="reason4">Items Out of Stock</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input cancel-reason" type="radio" name="cancelReason" id="reason5" value="Other Reason" onchange="toggleOtherReasonField()">
+              <label class="form-check-label" for="reason5">Other Reason</label>
+            </div>
+          </div>
+          <div id="otherReasonField" class="mt-3" style="display: none;">
+            <label class="form-label">Please provide details:</label>
+            <textarea id="otherReasonText" class="form-control" rows="3" placeholder="Please explain why you want to cancel this order..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep Order</button>
+          <button type="button" class="btn btn-danger" onclick="confirmCancelOrder()">Confirm Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cancel Success Modal -->
+  <div class="modal fade" id="cancelSuccessModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-center">
+        <div class="modal-body py-5">
+          <div class="mb-4">
+            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-success">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h4 class="mb-3">Order Cancelled Successfully!</h4>
+          <p class="text-muted mb-4">Your order has been moved to the Returns tab.</p>
+          <div class="alert alert-info" role="alert">
+            <h5 class="mb-0">Redirecting in <span id="cancelCountdown">3</span>s...</h5>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Address Modal -->
+  <div class="modal fade" id="addressModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Add/Edit Address</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="addressName" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Phone Number</label>
+            <input type="text" id="addressPhone" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Address</label>
+            <textarea id="addressLine" class="form-control" rows="3"></textarea>
+          </div>
+          <button class="btn btn-primary w-100" onclick="saveAddress()">Save Address</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/script.js"></script>
+
+  <script>
+    let selectedItems = [];
+    let userAddress = null;
+    let selectedDelivery = null;
+    let cancelOrderData = { orderId: null, section: null };
+    let countdownInterval = null;
+
+    // Helper function to format currency in Philippine Peso
+    function formatPeso(amount) {
+      return '₱' + parseFloat(amount).toFixed(2);
+    }
+
+    function updateCartDisplay() {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const emptyCartMessage = document.getElementById('emptyCartMessage');
+      const cartList = document.getElementById('cartList');
+      const checkoutBtn = document.getElementById('checkoutBtn');
+      const continueShoppingBtn = document.getElementById('continueShoppingBtn');
+
+      if (cart.length === 0) {
+        emptyCartMessage.style.display = 'block';
+        cartList.innerHTML = '';
+        checkoutBtn.style.display = 'none';
+        continueShoppingBtn.style.display = 'none';
+      } else {
+        emptyCartMessage.style.display = 'none';
+        checkoutBtn.style.display = 'block';
+        continueShoppingBtn.style.display = 'block';
+        displayCartItems(cart);
+      }
+    }
+
+    function displayCartItems(cart) {
+      const cartList = document.getElementById('cartList');
+      cartList.innerHTML = '';
+
+      let totalPrice = 0;
+
+      cart.forEach((item, index) => {
+        totalPrice += item.price * item.quantity;
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'card mb-2 p-3';
+        itemDiv.innerHTML = `
+          <div class="row align-items-center">
+            <div class="col-md-1">
+              <input class="form-check-input cart-checkbox" type="checkbox" data-index="${index}" onchange="updateSelectedItems()">
+            </div>
+            <div class="col-md-2">
+              <img src="${item.image}" alt="${item.name}" class="img-fluid" style="max-width: 80px;">
+            </div>
+            <div class="col-md-3">
+              <h6>${item.name}</h6>
+              <small class="text-muted">${formatPeso(item.price)}</small>
+            </div>
+            <div class="col-md-2">
+              <input type="number" min="1" value="${item.quantity}" onchange="updateQuantity(${index}, this.value)" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2">
+              <strong>${formatPeso(item.price * item.quantity)}</strong>
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-danger btn-sm" onclick="removeFromCart(${index})">Remove</button>
+            </div>
+          </div>
+        `;
+        cartList.appendChild(itemDiv);
+      });
+
+      const totalDiv = document.createElement('div');
+      totalDiv.className = 'mt-3';
+      totalDiv.innerHTML = `<h6 class="text-end">Total: <strong>${formatPeso(totalPrice)}</strong></h6>`;
+      cartList.appendChild(totalDiv);
+    }
+
+    function updateSelectedItems() {
+      const checkboxes = document.querySelectorAll('.cart-checkbox:checked');
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      selectedItems = [];
+
+      checkboxes.forEach(cb => {
+        const index = parseInt(cb.dataset.index);
+        selectedItems.push(cart[index]);
+      });
+    }
+
+    function updateQuantity(index, newQuantity) {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      cart[index].quantity = parseInt(newQuantity);
+      localStorage.setItem('cart', JSON.stringify(cart));
+      updateCartDisplay();
+    }
+
+    function removeFromCart(index) {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      cart.splice(index, 1);
+      localStorage.setItem('cart', JSON.stringify(cart));
+      updateCartDisplay();
+    }
+
+    function goShopping() {
+      window.location.href = 'index.html';
+    }
+
+    function proceedToCheckout() {
+      updateSelectedItems();
+      if (selectedItems.length === 0) {
+        alert('Please select at least one item to checkout');
+        return;
+      }
+
+      userAddress = JSON.parse(localStorage.getItem('userAddress'));
+      
+      loadCheckoutModal();
+      const checkoutModal = new bootstrap.Modal(document.getElementById('checkoutModal'));
+      checkoutModal.show();
+    }
+
+    function loadCheckoutModal() {
+      loadAddressSection();
+      loadCheckoutItems();
+      loadDeliveryOptions();
+      updatePricingSummary();
+    }
+
+    function loadCheckoutItems() {
+      const itemsList = document.getElementById('checkoutItemsList');
+      itemsList.innerHTML = '';
+
+      selectedItems.forEach(item => {
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'mb-2 pb-2 border-bottom';
+        itemDiv.innerHTML = `
+          <div class="d-flex justify-content-between">
+            <div>
+              <p class="mb-1"><strong>${item.name}</strong></p>
+              <small class="text-muted">Qty: ${item.quantity}</small>
+            </div>
+            <span class="fw-bold">${formatPeso(item.price * item.quantity)}</span>
+          </div>
+        `;
+        itemsList.appendChild(itemDiv);
+      });
+    }
+
+    function loadDeliveryOptions() {
+      const deliveryOptions = document.getElementById('deliveryOptions');
+      deliveryOptions.innerHTML = `
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="delivery" id="standard" value="standard" checked onchange="updatePricingSummary()">
+          <label class="form-check-label" for="standard">Standard Delivery (5-7 business days) - Free</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="delivery" id="express" value="express" onchange="updatePricingSummary()">
+          <label class="form-check-label" for="express">Express Delivery (2-3 business days) - ₱750.00</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="delivery" id="next" value="next" onchange="updatePricingSummary()">
+          <label class="form-check-label" for="next">Next Day Delivery - ₱1,250.00</label>
+        </div>
+      `;
+      selectedDelivery = 'standard';
+    }
+
+    function loadAddressSection() {
+      const addressDisplay = document.getElementById('addressDisplay');
+      const addAddressBtn = document.getElementById('addAddressBtn');
+
+      userAddress = JSON.parse(localStorage.getItem('userAddress'));
+
+      if (userAddress) {
+        addressDisplay.style.display = 'block';
+        addAddressBtn.style.display = 'none';
+        document.getElementById('addressText').textContent = `${userAddress.name} | ${userAddress.phone} | ${userAddress.address}`;
+      } else {
+        addressDisplay.style.display = 'none';
+        addAddressBtn.style.display = 'block';
+      }
+    }
+
+    function addAddress() {
+      const modal = new bootstrap.Modal(document.getElementById('addressModal'));
+      modal.show();
+    }
+
+    function editAddress() {
+      document.getElementById('addressName').value = userAddress.name;
+      document.getElementById('addressPhone').value = userAddress.phone;
+      document.getElementById('addressLine').value = userAddress.address;
+      const modal = new bootstrap.Modal(document.getElementById('addressModal'));
+      modal.show();
+    }
+
+    function saveAddress() {
+      const name = document.getElementById('addressName').value;
+      const phone = document.getElementById('addressPhone').value;
+      const address = document.getElementById('addressLine').value;
+
+      if (!name || !phone || !address) {
+        alert('Please fill in all fields');
+        return;
+      }
+
+      userAddress = { name, phone, address };
+      localStorage.setItem('userAddress', JSON.stringify(userAddress));
+      bootstrap.Modal.getInstance(document.getElementById('addressModal')).hide();
+      loadAddressSection();
+      updatePricingSummary();
+    }
+
+    function updatePricingSummary() {
+      let subtotal = selectedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      
+      const selectedDeliveryRadio = document.querySelector('input[name="delivery"]:checked');
+      let shippingFee = 0;
+      if (selectedDeliveryRadio.value === 'express') shippingFee = 750;
+      if (selectedDeliveryRadio.value === 'next') shippingFee = 1250;
+
+      const storeDiscount = 0;
+      const total = subtotal - storeDiscount + shippingFee;
+
+      document.getElementById('subtotal').textContent = formatPeso(subtotal);
+      document.getElementById('shippingFee').textContent = formatPeso(shippingFee);
+      document.getElementById('storeDiscount').textContent = '-' + formatPeso(storeDiscount);
+      document.getElementById('totalAmount').textContent = formatPeso(total);
+    }
+
+    function applyVoucher() {
+      alert('Voucher applied!');
+    }
+
+    function placeOrder() {
+      if (!userAddress) {
+        alert('Please add a delivery address');
+        throw new Error('No address provided');
+      }
+
+      const paymentMethodInput = document.querySelector('input[name="paymentMethod"]:checked');
+      const deliveryMethodInput = document.querySelector('input[name="delivery"]:checked');
+      
+      if (!paymentMethodInput) {
+        throw new Error('No payment method selected');
+      }
+
+      if (!deliveryMethodInput) {
+        throw new Error('No delivery method selected');
+      }
+
+      const paymentMethod = paymentMethodInput.value;
+      const deliveryMethod = deliveryMethodInput.value;
+
+      let shippingFee = 0;
+      if (deliveryMethod === 'express') shippingFee = 750;
+      if (deliveryMethod === 'next') shippingFee = 1250;
+
+      const subtotal = selectedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      const totalAmount = subtotal + shippingFee;
+
+      const order = {
+        id: Date.now(),
+        items: selectedItems.map(item => ({
+          name: item.name,
+          price: parseFloat(item.price),
+          quantity: parseInt(item.quantity),
+          image: item.image
+        })),
+        address: {
+          name: userAddress.name,
+          phone: userAddress.phone,
+          address: userAddress.address
+        },
+        paymentMethod: paymentMethod,
+        deliveryMethod: deliveryMethod,
+        shippingFee: parseFloat(shippingFee),
+        subtotal: parseFloat(subtotal),
+        total: parseFloat(totalAmount),
+        status: 'pending',
+        date: new Date().toISOString()
+      };
+
+      try {
+        let orders = JSON.parse(localStorage.getItem('orders')) || { shipping: [], to_pay: [] };
+        
+        if (!orders.shipping) orders.shipping = [];
+        if (!orders.to_pay) orders.to_pay = [];
+        
+        if (paymentMethod === '3N Wallet') {
+          const walletBalance = parseFloat(localStorage.getItem('walletBalance')) || 0;
+          if (walletBalance >= totalAmount) {
+            localStorage.setItem('walletBalance', (walletBalance - totalAmount).toFixed(2));
+            orders.shipping.push(order);
+          } else {
+            orders.to_pay.push(order);
+          }
+        } else {
+          orders.shipping.push(order);
+        }
+
+        localStorage.setItem('orders', JSON.stringify(orders));
+
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+        
+        selectedItems.forEach(selectedItem => {
+          cart = cart.filter(cartItem => !(cartItem.name === selectedItem.name && cartItem.price === selectedItem.price));
+        });
+        
+        localStorage.setItem('cart', JSON.stringify(cart));
+
+        updateCartDisplay();
+      } catch (error) {
+        console.error('Error in placeOrder try-catch:', error);
+        throw error;
+      }
+    }
+
+    function displayOrdersInTabs() {
+      const orders = JSON.parse(localStorage.getItem('orders')) || { shipping: [], to_pay: [] };
+
+      const shippingList = document.getElementById('shippingList');
+      shippingList.innerHTML = '';
+      if (orders.shipping && orders.shipping.length > 0) {
+        orders.shipping.forEach((order, idx) => {
+          const orderDiv = document.createElement('div');
+          orderDiv.className = 'card mb-3 p-3';
+          orderDiv.innerHTML = `
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <div>
+                <h6>Order #${order.id}</h6>
+                <small class="text-muted">Placed on ${new Date(order.date).toLocaleDateString()}</small>
+              </div>
+              <span class="badge bg-info">Preparing</span>
+            </div>
+
+            <div class="mb-3">
+              <h6 class="mb-2">Items:</h6>
+              ${order.items.map(item => `
+                <div class="d-flex justify-content-between small mb-1">
+                  <span>${item.name} (x${item.quantity})</span>
+                  <span>${formatPeso(item.price * item.quantity)}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="border-top pt-2 mb-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Subtotal:</span>
+                <span>${formatPeso(order.subtotal)}</span>
+              </div>
+              <div class="d-flex justify-content-between small mb-2">
+                <span>Shipping Fee:</span>
+                <span>${formatPeso(order.shippingFee)}</span>
+              </div>
+              <div class="d-flex justify-content-between fw-bold">
+                <span>Total:</span>
+                <span>${formatPeso(order.total)}</span>
+              </div>
+            </div>
+
+            <div class="bg-light p-2 rounded small mb-3">
+              <p class="mb-1"><strong>Delivery Address:</strong></p>
+              <p class="mb-0">${order.address.name} | ${order.address.phone}<br>${order.address.address}</p>
+            </div>
+
+            <div class="small mb-3">
+              <p class="mb-1"><strong>Delivery Method:</strong> ${order.deliveryMethod === 'standard' ? 'Standard (5-7 days)' : order.deliveryMethod === 'express' ? 'Express (2-3 days)' : 'Next Day'}</p>
+              <p class="mb-2"><strong>Payment Method:</strong> ${order.paymentMethod}</p>
+            </div>
+            <button class="btn btn-danger btn-sm" style="float: right;" onclick="openCancelModal(${order.id}, 'shipping')">Cancel</button>
+          `;
+          shippingList.appendChild(orderDiv);
+        });
+      } else {
+        shippingList.innerHTML = '<p class="text-muted text-center py-4">No items being shipped.</p>';
+      }
+
+      const toPayList = document.getElementById('toPayList');
+      toPayList.innerHTML = '';
+      if (orders.to_pay && orders.to_pay.length > 0) {
+        orders.to_pay.forEach((order, idx) => {
+          const orderDiv = document.createElement('div');
+          orderDiv.className = 'card mb-3 p-3';
+          orderDiv.innerHTML = `
+            <div class="d-flex justify-content-between align-items-start mb-3">
+              <div>
+                <h6>Order #${order.id}</h6>
+                <small class="text-muted">Placed on ${new Date(order.date).toLocaleDateString()}</small>
+              </div>
+              <span class="badge bg-warning">Pending Payment</span>
+            </div>
+
+            <div class="mb-3">
+              <h6 class="mb-2">Items:</h6>
+              ${order.items.map(item => `
+                <div class="d-flex justify-content-between small mb-1">
+                  <span>${item.name} (x${item.quantity})</span>
+                  <span>${formatPeso(item.price * item.quantity)}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="border-top pt-2 mb-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Subtotal:</span>
+                <span>${formatPeso(order.subtotal)}</span>
+              </div>
+              <div class="d-flex justify-content-between small mb-2">
+                <span>Shipping Fee:</span>
+                <span>${formatPeso(order.shippingFee)}</span>
+              </div>
+              <div class="d-flex justify-content-between fw-bold">
+                <span>Total:</span>
+                <span>${formatPeso(order.total)}</span>
+              </div>
+            </div>
+
+            <div class="bg-light p-2 rounded small mb-3">
+              <p class="mb-1"><strong>Delivery Address:</strong></p>
+              <p class="mb-0">${order.address.name} | ${order.address.phone}<br>${order.address.address}</p>
+            </div>
+
+            <div class="small mb-3">
+              <p class="mb-1"><strong>Delivery Method:</strong> ${order.deliveryMethod === 'standard' ? 'Standard (5-7 days)' : order.deliveryMethod === 'express' ? 'Express (2-3 days)' : 'Next Day'}</p>
+              <p class="mb-0"><strong>Payment Method:</strong> ${order.paymentMethod}</p>
+            </div>
+
+            <button class="btn btn-primary btn-sm w-100" onclick="payOrder(${order.id})">Proceed to Payment</button>
+            <button class="btn btn-danger btn-sm w-100 mt-2" onclick="openCancelModal(${order.id}, 'to_pay')">Cancel Order</button>
+          `;
+          toPayList.appendChild(orderDiv);
+        });
+      } else {
+        toPayList.innerHTML = '<p class="text-muted text-center py-4">No pending payments.</p>';
+      }
+    }
+
+    function toggleOtherReasonField() {
+      const selectedReason = document.querySelector('input[name="cancelReason"]:checked');
+      const otherReasonField = document.getElementById('otherReasonField');
+
+      if (selectedReason && selectedReason.value === 'Other Reason') {
+        otherReasonField.style.display = 'block';
+      } else {
+        otherReasonField.style.display = 'none';
+        document.getElementById('otherReasonText').value = '';
+      }
+    }
+
+    function openCancelModal(orderId, section) {
+      cancelOrderData.orderId = orderId;
+      cancelOrderData.section = section;
+      document.getElementById('otherReasonText').value = '';
+      document.querySelectorAll('input[name="cancelReason"]').forEach(radio => radio.checked = false);
+      document.getElementById('otherReasonField').style.display = 'none';
+      const modal = new bootstrap.Modal(document.getElementById('cancelModal'));
+      modal.show();
+    }
+
+    function confirmCancelOrder() {
+      const selectedReason = document.querySelector('input[name="cancelReason"]:checked');
+      
+      if (!selectedReason) {
+        alert('Please select a reason for canceling');
+        return;
+      }
+
+      const reason = selectedReason.value;
+      let otherReason = null;
+
+      if (reason === 'Other Reason') {
+        otherReason = document.getElementById('otherReasonText').value.trim();
+        if (!otherReason) {
+          alert('Please provide details for your cancellation');
+          return;
+        }
+      }
+
+      try {
+        const orders = JSON.parse(localStorage.getItem('orders')) || { shipping: [], to_pay: [] };
+        let cancelledOrder = null;
+
+        if (cancelOrderData.section === 'shipping' && orders.shipping) {
+          const index = orders.shipping.findIndex(order => order.id === cancelOrderData.orderId);
+          if (index !== -1) {
+            cancelledOrder = orders.shipping[index];
+            orders.shipping.splice(index, 1);
+          }
+        } else if (cancelOrderData.section === 'to_pay' && orders.to_pay) {
+          const index = orders.to_pay.findIndex(order => order.id === cancelOrderData.orderId);
+          if (index !== -1) {
+            cancelledOrder = orders.to_pay[index];
+            orders.to_pay.splice(index, 1);
+          }
+        }
+
+        if (cancelledOrder) {
+          console.log('Cancelled order found:', cancelledOrder);
+          
+          // Update orders - remove from active orders
+          localStorage.setItem('orders', JSON.stringify(orders));
+          console.log('Orders updated');
+
+          // Add to returns
+          let returns = JSON.parse(localStorage.getItem('returns')) || [];
+          const returnRecord = {
+            id: cancelledOrder.id,
+            items: cancelledOrder.items || [],
+            total: cancelledOrder.total || 0,
+            subtotal: cancelledOrder.subtotal || 0,
+            shippingFee: cancelledOrder.shippingFee || 0,
+            reason: reason,
+            otherReason: otherReason,
+            cancelDate: new Date().toISOString(),
+            address: cancelledOrder.address || {},
+            paymentMethod: cancelledOrder.paymentMethod || 'N/A',
+            deliveryMethod: cancelledOrder.deliveryMethod || 'N/A',
+            originalOrderDate: cancelledOrder.date || ''
+          };
+          
+          returns.push(returnRecord);
+          localStorage.setItem('returns', JSON.stringify(returns));
+          console.log('Return record added:', returnRecord);
+          console.log('All returns in storage:', returns);
+
+          // Track for seller
+          let cancelledOrdersLog = JSON.parse(localStorage.getItem('cancelledOrdersLog')) || [];
+          cancelledOrdersLog.push({
+            orderId: cancelledOrder.id,
+            customerName: cancelledOrder.address ? cancelledOrder.address.name : 'Unknown',
+            cancelledBy: 'customer',
+            cancelReason: reason,
+            cancelDate: new Date().toISOString(),
+            orderTotal: cancelledOrder.total || 0
+          });
+          localStorage.setItem('cancelledOrdersLog', JSON.stringify(cancelledOrdersLog));
+          console.log('Seller notified');
+
+          // Close cancel modal
+          const cancelModalElement = document.getElementById('cancelModal');
+          cancelModalElement.style.display = 'none';
+          cancelModalElement.classList.remove('show');
+          
+          const backdrops = document.querySelectorAll('.modal-backdrop');
+          backdrops.forEach(bd => bd.remove());
+          
+          document.body.classList.remove('modal-open');
+          document.body.style.overflow = '';
+
+          // Show success modal
+          setTimeout(() => {
+            const cancelSuccessModalElement = document.getElementById('cancelSuccessModal');
+            cancelSuccessModalElement.style.display = 'block';
+            cancelSuccessModalElement.classList.add('show');
+            
+            const backdrop = document.createElement('div');
+            backdrop.className = 'modal-backdrop fade show';
+            document.body.appendChild(backdrop);
+            document.body.classList.add('modal-open');
+
+            // Start countdown
+            let countdown = 3;
+            document.getElementById('cancelCountdown').textContent = countdown;
+            
+            if (countdownInterval) {
+              clearInterval(countdownInterval);
+            }
+            
+            countdownInterval = setInterval(() => {
+              countdown--;
+              document.getElementById('cancelCountdown').textContent = countdown;
+              
+              if (countdown < 0) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+                
+                // Hide success modal
+                cancelSuccessModalElement.style.display = 'none';
+                cancelSuccessModalElement.classList.remove('show');
+                
+                const allBackdrops = document.querySelectorAll('.modal-backdrop');
+                allBackdrops.forEach(bd => bd.remove());
+                
+                document.body.classList.remove('modal-open');
+                document.body.style.overflow = '';
+                
+                // Refresh displays
+                console.log('Refreshing displays...');
+                displayOrdersInTabs();
+                displayReturns();
+                
+                // Switch to Returns tab
+                setTimeout(() => {
+                  const returnsTabBtn = document.querySelector('button[data-bs-target="#tabReturns"]');
+                  if (returnsTabBtn) {
+                    returnsTabBtn.click();
+                    console.log('Switched to Returns tab');
+                  }
+                }, 300);
+              }
+            }, 1000);
+          }, 300);
+          
+        } else {
+          alert('Could not find order to cancel');
+        }
+      } catch (error) {
+        console.error('Error in confirmCancelOrder:', error);
+        alert('Error cancelling order: ' + error.message);
+      }
+    }
+
+    function placeOrderWithDisable() {
+      const placeOrderBtn = document.querySelector('#checkoutModal button.btn-success');
+      placeOrderBtn.disabled = true;
+      
+      let orderSuccess = false;
+      
+      try {
+        placeOrder();
+        orderSuccess = true;
+      } catch (e) {
+        console.error('Error placing order:', e);
+        placeOrderBtn.disabled = false;
+        alert('Error placing order. Please try again.');
+        return;
+      }
+      
+      if (!orderSuccess) {
+        placeOrderBtn.disabled = false;
+        return;
+      }
+      
+      // Close checkout modal
+      const checkoutModalElement = document.getElementById('checkoutModal');
+      checkoutModalElement.style.display = 'none';
+      checkoutModalElement.classList.remove('show');
+      
+      const allBackdrops = document.querySelectorAll('.modal-backdrop');
+      allBackdrops.forEach(bd => bd.remove());
+      
+      document.body.classList.remove('modal-open');
+      document.body.style.overflow = '';
+      
+      // Show success modal
+      setTimeout(() => {
+        const successModalElement = document.getElementById('successModal');
+        successModalElement.style.display = 'block';
+        successModalElement.classList.add('show');
+        
+        const backdrop = document.createElement('div');
+        backdrop.className = 'modal-backdrop fade show';
+        document.body.appendChild(backdrop);
+        document.body.classList.add('modal-open');
+        
+        // Start countdown
+        let countdown = 3;
+        document.getElementById('countdown').textContent = countdown;
+        
+        if (countdownInterval) {
+          clearInterval(countdownInterval);
+        }
+        
+        countdownInterval = setInterval(() => {
+          countdown--;
+          document.getElementById('countdown').textContent = countdown;
+          
+          if (countdown < 0) {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+            
+            successModalElement.style.display = 'none';
+            successModalElement.classList.remove('show');
+            
+            const backdropsToRemove = document.querySelectorAll('.modal-backdrop');
+            backdropsToRemove.forEach(bd => bd.remove());
+            
+            document.body.classList.remove('modal-open');
+            document.body.style.overflow = '';
+            
+            try {
+              displayOrdersInTabs();
+            } catch (e) {
+              console.error('Error displaying orders:', e);
+            }
+            
+            setTimeout(() => {
+              const cartTabBtn = document.querySelector('button[data-bs-target="#tabCart"]');
+              if (cartTabBtn) {
+                cartTabBtn.click();
+              }
+              placeOrderBtn.disabled = false;
+            }, 300);
+          }
+        }, 1000);
+      }, 500);
+    }
+
+    function payOrder(orderId) {
+      alert('Payment functionality coming soon for order #' + orderId);
+    }
+
+    function logout() {
+      if (confirm('Are you sure you want to logout?')) {
+        localStorage.removeItem('userLoggedIn');
+        localStorage.removeItem('userEmail');
+        window.location.href = 'index.html';
+      }
+    }
+
+    function onSearchChange() {
+      // Search functionality placeholder
+    }
+
+    function onFilterChange() {
+      // Filter functionality placeholder
+    }
+
+    function displayReturns() {
+      const returnsList = document.getElementById('returnsList');
+      const returns = JSON.parse(localStorage.getItem('returns')) || [];
+
+      returnsList.innerHTML = '';
+      
+      if (returns.length > 0) {
+        returns.forEach((returnItem, idx) => {
+          try {
+            const returnDiv = document.createElement('div');
+            returnDiv.className = 'card mb-3 p-3';
+            
+            const itemsHtml = (returnItem.items || []).map(item => {
+              try {
+                const itemPrice = item && item.price ? parseFloat(item.price) : 0;
+                const itemQty = item && item.quantity ? parseInt(item.quantity) : 1;
+                const itemName = item && item.name ? item.name : 'Unknown Item';
+                const itemTotal = itemPrice * itemQty;
+                return `
+                  <div class="d-flex justify-content-between small mb-1">
+                    <span>${itemName} (x${itemQty})</span>
+                    <span>${formatPeso(itemTotal)}</span>
+                  </div>
+                `;
+              } catch (e) {
+                console.error('Error processing return item:', item, e);
+                return '';
+              }
+            }).join('');
+            
+            const subtotal = returnItem && returnItem.subtotal !== undefined ? parseFloat(returnItem.subtotal) : 0;
+            const shippingFee = returnItem && returnItem.shippingFee !== undefined ? parseFloat(returnItem.shippingFee) : 0;
+            const total = returnItem && returnItem.total !== undefined ? parseFloat(returnItem.total) : 0;
+            const cancelDate = returnItem && returnItem.cancelDate ? new Date(returnItem.cancelDate).toLocaleString() : 'Unknown Date';
+            const originalDate = returnItem && returnItem.originalOrderDate ? new Date(returnItem.originalOrderDate).toLocaleString() : 'Unknown Date';
+            const orderId = returnItem && returnItem.id ? `ORD${returnItem.id}` : 'N/A';
+            const reasonText = returnItem.otherReason ? `${returnItem.reason}: ${returnItem.otherReason}` : returnItem.reason;
+            
+            returnDiv.innerHTML = `
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                  <h6>${orderId}</h6>
+                  <small class="text-muted">Order placed: ${originalDate}</small><br>
+                  <small class="text-muted">Cancelled: ${cancelDate}</small>
+                </div>
+                <span class="badge bg-danger">Cancelled</span>
+              </div>
+
+              <div class="mb-3">
+                <h6 class="mb-2">Items:</h6>
+                ${itemsHtml || '<p class="text-muted">No items</p>'}
+              </div>
+
+              <div class="border-top pt-2 mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                  <span>Subtotal:</span>
+                  <span>${formatPeso(subtotal)}</span>
+                </div>
+                <div class="d-flex justify-content-between small mb-2">
+                  <span>Shipping Fee:</span>
+                  <span>${formatPeso(shippingFee)}</span>
+                </div>
+                <div class="d-flex justify-content-between fw-bold mb-3">
+                  <span>Total:</span>
+                  <span>${formatPeso(total)}</span>
+                </div>
+              </div>
+
+              <div class="bg-light p-2 rounded small mb-3">
+                <p class="mb-1"><strong>Cancellation Reason:</strong></p>
+                <p class="mb-0">${reasonText}</p>
+              </div>
+
+              <div class="bg-light p-2 rounded small">
+                <p class="mb-1"><strong>Delivery Address:</strong></p>
+                <p class="mb-0">${returnItem.address && returnItem.address.name ? returnItem.address.name + ' | ' + returnItem.address.phone + '<br>' + returnItem.address.address : 'No address'}</p>
+              </div>
+            `;
+            returnsList.appendChild(returnDiv);
+          } catch (error) {
+            console.error('Error displaying return:', returnItem, error);
+          }
+        });
+      } else {
+        returnsList.innerHTML = '<p class="text-muted text-center py-4">No cancelled or returned orders.</p>';
+      }
+    }
+
+    const originalInitProfilePage = window.initProfilePage || function() {};
+    window.initProfilePage = function() {
+      originalInitProfilePage();
+      updateCartDisplay();
+      displayOrdersInTabs();
+      displayReturns();
+    };
+  </script>
+</body>
+</html>

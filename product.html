@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Product - 3N Home Decor</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #f8f9fa; }
+    .product-image { width: 100%; height: 400px; background-color: #e9ecef; border-radius: 8px; overflow: hidden; }
+    .product-image img { width: 100%; height: 100%; object-fit: cover; }
+    .rating { color: #ffc107; }
+    .review-item { border-bottom: 1px solid #e9ecef; padding: 15px 0; }
+    .review-item:last-child { border-bottom: none; }
+    .section-box { background: white; padding: 25px; border-radius: 8px; margin-top: 30px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .section-box h3 { font-size: 20px; margin-bottom: 20px; font-weight: 600; color: #212529; }
+    .details-text { color: #495057; line-height: 1.8; margin-bottom: 15px; }
+    .similar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; margin-top: 20px; }
+    .similar-card { background: white; border: 1px solid #e9ecef; border-radius: 8px; overflow: hidden; cursor: pointer; transition: all 0.3s ease; }
+    .similar-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15); transform: translateY(-5px); }
+    .similar-card img { width: 100%; height: 150px; object-fit: cover; display: block; }
+    .similar-card-body { padding: 12px; }
+    .similar-card-body h6 { font-weight: 600; font-size: 13px; margin-bottom: 5px; color: #212529; }
+    .similar-card-body .price { color: #0d6efd; font-weight: 600; font-size: 14px; }
+    .similar-card-body .shop { font-size: 11px; color: #6c757d; margin-top: 5px; }
+    .badge-category { display: inline-block; background-color: #e7f3ff; color: #0d6efd; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="index.html">3N Home Decor</a>
+      <div class="d-flex flex-grow-1 justify-content-center align-items-center">
+        <input id="searchInput" class="form-control me-2 w-50" type="search" placeholder="Search for home decor...">
+        <select id="filterSelect" class="form-select w-auto ms-2">
+          <option value="all">All</option>
+          <option value="furniture">Furniture</option>
+          <option value="lighting">Lighting</option>
+          <option value="decor">Decor</option>
+          <option value="textiles">Textiles</option>
+          <option value="plants">Plants</option>
+        </select>
+      </div>
+      <div id="navUser" class="d-flex align-items-center gap-2"></div>
+    </div>
+  </nav>
+
+  <!-- Checkout Modal -->
+  <div class="modal fade" id="checkoutModal" tabindex="-1" style="--bs-modal-width: 500px;">
+    <div class="modal-dialog modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Checkout</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <!-- Delivery Address -->
+          <div style="border-bottom: 1px solid #e9ecef; padding-bottom: 15px; margin-bottom: 15px; background: #f8f9fa; padding: 15px; border-radius: 5px;">
+            <p style="font-weight: bold; margin-bottom: 10px;">Delivery Address</p>
+            <div id="deliveryAddressDisplay" style="color: #495057; line-height: 1.6; margin-bottom: 10px;">
+              <div id="addressText">Loading address...</div>
+            </div>
+            <button class="btn btn-sm btn-outline-primary" onclick="editDeliveryAddress()">Change Address</button>
+          </div>
+
+          <!-- Product Summary -->
+          <div style="border-bottom: 1px solid #e9ecef; padding-bottom: 15px; margin-bottom: 15px;">
+            <div style="display: flex; justify-content: space-between; align-items: start;">
+              <div>
+                <h6 id="checkoutProductName" style="margin-bottom: 10px;"></h6>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <label for="quantityInputCheckout" style="margin: 0;">Qty:</label>
+                  <input type="number" id="quantityInputCheckout" min="1" value="1" style="width: 60px; padding: 5px;" onchange="updateCheckoutTotal()">
+                  <button class="btn btn-sm btn-outline-primary" onclick="document.getElementById('quantityInputCheckout').value = (parseInt(document.getElementById('quantityInputCheckout').value) || 1) + 1; updateCheckoutTotal()">+</button>
+                  <button class="btn btn-sm btn-outline-primary" onclick="document.getElementById('quantityInputCheckout').value = Math.max(1, (parseInt(document.getElementById('quantityInputCheckout').value) || 1) - 1); updateCheckoutTotal()">-</button>
+                </div>
+              </div>
+              <div id="checkoutProductPrice" style="font-weight: bold; color: #0d6efd;"></div>
+            </div>
+          </div>
+
+          <!-- Delivery Options -->
+          <div style="margin-bottom: 15px;">
+            <p style="font-weight: bold; margin-bottom: 10px;">Delivery Options</p>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                <input type="radio" name="delivery" value="standard" checked onchange="updateCheckoutTotal()"> 
+                <span>Standard Delivery (5-7 business days) - Free</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                <input type="radio" name="delivery" value="express" onchange="updateCheckoutTotal()"> 
+                <span>Express Delivery (2-3 business days) - ₱750.00</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                <input type="radio" name="delivery" value="nextday" onchange="updateCheckoutTotal()"> 
+                <span>Next Day Delivery - ₱1,250.00</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Payment Method -->
+          <div style="margin-bottom: 15px;">
+            <p style="font-weight: bold; margin-bottom: 10px;">Payment Method</p>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                <input type="radio" name="payment" value="cod" checked> 
+                <span>Cash on Delivery (COD)</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                <input type="radio" name="payment" value="gcash"> 
+                <span>GCash</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                <input type="radio" name="payment" value="card"> 
+                <span>Credit/Debit Card</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                <input type="radio" name="payment" value="wallet"> 
+                <span>3N Wallet</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Voucher & Code -->
+          <div style="margin-bottom: 15px; border-top: 1px solid #e9ecef; padding-top: 15px;">
+            <p style="font-weight: bold; margin-bottom: 10px;">Voucher & Code</p>
+            <div style="display: flex; gap: 5px;">
+              <input type="text" placeholder="Enter voucher code" id="voucherCode" class="form-control form-control-sm" style="flex: 1;">
+              <button class="btn btn-sm btn-outline-primary" onclick="applyVoucher()">Apply</button>
+            </div>
+          </div>
+
+          <!-- Order Summary -->
+          <div style="border-top: 1px solid #e9ecef; padding-top: 15px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+              <span>Store Discount:</span>
+              <span id="checkoutDiscount">-₱0.00</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+              <span>Shipping Fee:</span>
+              <span id="checkoutShipping">₱0.00</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #e9ecef;">
+              <span>Subtotal:</span>
+              <span id="checkoutSubtotal">₱0.00</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 18px; color: #0d6efd;">
+              <span>Total Amount:</span>
+              <span id="checkoutTotal">₱0.00</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-success btn-lg" onclick="confirmCheckout()" style="flex: 1;">Place Order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div class="modal fade" id="successModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-center">
+        <div class="modal-body py-5">
+          <div class="mb-4">
+            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-success">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h4 class="mb-3">You Have Successfully Placed an Order!</h4>
+          <p class="text-muted mb-4">Thank you for your purchase. Your order is being processed.</p>
+          <div class="alert alert-info" role="alert">
+            <h5 class="mb-0">Redirecting to Shipping in <span id="countdown">3</span>s...</h5>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="container my-5">
+    <button class="btn btn-outline-primary btn-sm mb-3" onclick="goBack()">← Back</button>
+
+    <!-- Product Image & Info -->
+    <div class="row mb-5">
+      <div class="col-md-6">
+        <div class="product-image" id="productImage"></div>
+      </div>
+      <div class="col-md-6">
+        <span class="badge-category" id="productCategory"></span>
+        <h1 id="productName" style="margin-bottom: 10px;"></h1>
+        <p class="text-muted" id="productShop" style="margin-bottom: 15px;"></p>
+        <h3 id="productPrice" class="text-primary mb-3"></h3>
+        <p id="productDesc" style="color: #666; line-height: 1.6; margin-bottom: 20px;"></p>
+        <button class="btn btn-primary btn-lg me-2" onclick="addToCart(currentProduct.id)">Add to Cart</button>
+        <button class="btn btn-outline-success btn-lg" onclick="openBuyNowModal(currentProduct.id)">Buy Now</button>
+      </div>
+    </div>
+
+    <!-- Reviews -->
+    <div class="section-box">
+      <h3>Customer Reviews</h3>
+      <div id="reviewsContainer"></div>
+    </div>
+
+    <!-- Product Details -->
+    <div class="section-box">
+      <h3>Product Details</h3>
+      <div id="detailedDescription"></div>
+    </div>
+
+    <!-- Similar Products -->
+    <div class="section-box">
+      <h3>Similar Items You Might Like</h3>
+      <div class="similar-grid" id="similarGrid"></div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/script.js"></script>
+  
+  <script>
+    let currentProduct = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      loadNavbar();
+      initProductPage();
+    });
+
+    function initProductPage() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const productId = parseInt(urlParams.get('id'));
+      
+      if (!productId || !PRODUCTS) {
+        document.body.innerHTML += '<div class="alert alert-danger m-5">Error: Product not found or PRODUCTS data unavailable</div>';
+        return;
+      }
+
+      const product = PRODUCTS.find(p => p.id === productId);
+      if (!product) {
+        document.body.innerHTML += '<div class="alert alert-danger m-5">Error: Product ID ' + productId + ' not found</div>';
+        return;
+      }
+
+      displayProduct(product);
+    }
+
+    function displayProduct(product) {
+      currentProduct = product;
+
+      // Image
+      document.getElementById('productImage').innerHTML = `<img src="${product.image}" alt="${product.name}">`;
+      
+      // Category
+      document.getElementById('productCategory').textContent = product.category 
+        ? product.category.charAt(0).toUpperCase() + product.category.slice(1) 
+        : 'Product';
+      
+      // Name, Shop, Price, Description
+      document.getElementById('productName').textContent = product.name;
+      document.getElementById('productShop').textContent = `Sold by: ${product.shop}`;
+      document.getElementById('productPrice').textContent = `₱${product.price.toLocaleString()}`;
+      document.getElementById('productDesc').textContent = product.description;
+
+      // PRODUCT DETAILS SECTION
+      document.getElementById('detailedDescription').innerHTML = `
+        <p class="details-text"><strong>Product Description:</strong></p>
+        <p class="details-text">${product.description}</p>
+        <p class="details-text">This premium item is sourced from ${product.shop} and represents excellent value. We guarantee quality and customer satisfaction. Feel free to leave a review after your purchase.</p>
+        <hr>
+        <p class="details-text"><strong>Why Choose 3N Home Decor?</strong></p>
+        <ul class="details-text">
+          <li>Authentic, high-quality products</li>
+          <li>Fast and reliable delivery</li>
+          <li>Easy returns and refunds</li>
+          <li>Professional customer support</li>
+          <li>Best prices guaranteed</li>
+        </ul>
+      `;
+
+      // REVIEWS SECTION
+      const reviews = getLS('reviews') || {};
+      const productReviews = reviews[product.id] || [];
+      
+      const reviewsContainer = document.getElementById('reviewsContainer');
+      if (productReviews.length === 0) {
+        reviewsContainer.innerHTML = '<p class="text-muted">No reviews yet. Be the first to review this product!</p>';
+      } else {
+        let reviewHTML = '';
+        productReviews.forEach(review => {
+          reviewHTML += `
+            <div class="review-item">
+              <h6 class="mb-1">${review.user}</h6>
+              <div class="rating mb-2">${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)} ${review.rating}/5</div>
+              <p style="color: #666; margin-bottom: 0;">${review.text}</p>
+            </div>
+          `;
+        });
+        reviewsContainer.innerHTML = reviewHTML;
+      }
+
+      // SIMILAR PRODUCTS SECTION
+      displaySimilarProducts(product.category, product.id);
+
+      // Update URL
+      window.history.replaceState({}, '', `product.html?id=${product.id}`);
+    }
+
+    function displaySimilarProducts(category, currentId) {
+      let similar = [];
+      
+      if (category) {
+        similar = PRODUCTS.filter(p => p.category === category && p.id !== currentId).slice(0, 4);
+      }
+      
+      if (similar.length < 4) {
+        const additional = PRODUCTS.filter(p => p.id !== currentId && !similar.find(s => s.id === p.id)).slice(0, 4 - similar.length);
+        similar = [...similar, ...additional];
+      }
+      
+      const similarGrid = document.getElementById('similarGrid');
+      if (similar.length === 0) {
+        similarGrid.innerHTML = '<p>No similar products available</p>';
+        return;
+      }
+
+      let html = '';
+      similar.forEach(p => {
+        html += `
+          <div class="similar-card" onclick="handleSimilarClick(${p.id})">
+            <img src="${p.image}" alt="${p.name}">
+            <div class="similar-card-body">
+              <h6>${p.name}</h6>
+              <div class="price">₱${p.price.toLocaleString()}</div>
+              <div class="shop">${p.shop}</div>
+            </div>
+          </div>
+        `;
+      });
+      
+      similarGrid.innerHTML = html;
+    }
+
+    function handleSimilarClick(productId) {
+      const product = PRODUCTS.find(p => p.id === productId);
+      if (product) {
+        displayProduct(product);
+        window.scrollTo(0, 200);
+      }
+    }
+
+    function openBuyNowModal(productId) {
+      const product = PRODUCTS.find(p => p.id === productId);
+      if (!product) return;
+
+      if (localStorage.getItem('loggedIn') !== 'true') {
+        alert('Please login to proceed with purchase.');
+        sessionStorage.setItem('afterLogin', window.location.href);
+        window.location.href = 'login.html';
+        return;
+      }
+
+      sessionStorage.setItem('checkoutProduct', JSON.stringify(product));
+      
+      document.getElementById('checkoutProductName').textContent = product.name;
+      document.getElementById('quantityInputCheckout').value = 1;
+      document.getElementById('voucherCode').value = '';
+      document.querySelector('input[name="delivery"][value="standard"]').checked = true;
+      document.querySelector('input[name="payment"][value="cod"]').checked = true;
+      
+      loadDeliveryAddress();
+      updateCheckoutTotal();
+      
+      const modal = new bootstrap.Modal(document.getElementById('checkoutModal'));
+      modal.show();
+    }
+
+    function loadDeliveryAddress() {
+      // Try to get address from localStorage in different possible formats
+      let address = null;
+      let fullName = '';
+      let phone = '';
+      let street = '';
+      
+      // Try structured address object first
+      address = getLS('deliveryAddress') || getLS('address') || getLS('userAddress');
+      
+      if (address && typeof address === 'object') {
+        fullName = address.fullName || address.name || '';
+        phone = address.phone || address.phoneNumber || '';
+        street = address.street || address.address || address.streetAddress || '';
+      } else {
+        // Try to parse from user object
+        const user = getLS('user') || {};
+        if (user.address || user.deliveryAddress) {
+          const userAddr = user.address || user.deliveryAddress;
+          if (typeof userAddr === 'object') {
+            fullName = userAddr.fullName || userAddr.name || '';
+            phone = userAddr.phone || userAddr.phoneNumber || '';
+            street = userAddr.street || userAddr.address || '';
+          }
+        }
+        
+        // Also check if profile stores it separately
+        const profileAddress = getLS('profileAddress') || getLS('userProfileAddress');
+        if (profileAddress) {
+          if (typeof profileAddress === 'object') {
+            fullName = profileAddress.fullName || profileAddress.name || fullName;
+            phone = profileAddress.phone || profileAddress.phoneNumber || phone;
+            street = profileAddress.street || profileAddress.address || street;
+          }
+        }
+      }
+      
+      let addressHTML = '';
+      if (fullName || phone || street) {
+        addressHTML = `
+          <div><strong>${fullName}</strong></div>
+          ${phone ? `<div>${phone}</div>` : ''}
+          ${street ? `<div>${street}</div>` : ''}
+        `;
+      } else {
+        addressHTML = '<div style="color: #dc3545;"><strong>No delivery address set</strong></div><div style="font-size: 12px;">Please set a delivery address in your profile to proceed</div>';
+      }
+      
+      document.getElementById('addressText').innerHTML = addressHTML;
+    }
+
+    function editDeliveryAddress() {
+      // Get current address
+      let address = getLS('deliveryAddress') || getLS('address') || getLS('userAddress');
+      let currentFullName = '';
+      let currentPhone = '';
+      let currentStreet = '';
+      
+      if (address && typeof address === 'object') {
+        currentFullName = address.fullName || address.name || '';
+        currentPhone = address.phone || address.phoneNumber || '';
+        currentStreet = address.street || address.address || '';
+      }
+      
+      const fullName = prompt('Full Name:', currentFullName);
+      if (fullName === null) return;
+      
+      const phone = prompt('Phone Number:', currentPhone);
+      if (phone === null) return;
+      
+      const street = prompt('Street Address:', currentStreet);
+      if (street === null) return;
+
+      const newAddress = { fullName, phone, street };
+      
+      // Save to multiple possible locations to ensure compatibility
+      setLS('deliveryAddress', newAddress);
+      setLS('address', newAddress);
+      setLS('profileAddress', newAddress);
+      
+      // Also update user object if it exists
+      const user = getLS('user');
+      if (user) {
+        user.address = newAddress;
+        setLS('user', user);
+      }
+      
+      loadDeliveryAddress();
+      alert('Delivery address updated successfully!');
+    }
+
+    function updateCheckoutTotal() {
+      const product = JSON.parse(sessionStorage.getItem('checkoutProduct'));
+      if (!product) return;
+
+      const quantity = parseInt(document.getElementById('quantityInputCheckout').value) || 1;
+      const delivery = document.querySelector('input[name="delivery"]:checked').value;
+      
+      let shippingFee = 0;
+      if (delivery === 'express') shippingFee = 750;
+      else if (delivery === 'nextday') shippingFee = 1250;
+      
+      const subtotal = product.price * quantity;
+      const discount = 0;
+      const total = subtotal + shippingFee - discount;
+      
+      document.getElementById('checkoutProductPrice').textContent = `₱${(product.price * quantity).toLocaleString()}`;
+      document.getElementById('checkoutDiscount').textContent = `-₱${discount.toLocaleString()}`;
+      document.getElementById('checkoutShipping').textContent = `₱${shippingFee.toLocaleString()}`;
+      document.getElementById('checkoutSubtotal').textContent = `₱${subtotal.toLocaleString()}`;
+      document.getElementById('checkoutTotal').textContent = `₱${total.toLocaleString()}`;
+    }
+
+    function applyVoucher() {
+      const code = document.getElementById('voucherCode').value.trim();
+      if (!code) {
+        alert('Please enter a voucher code');
+        return;
+      }
+      alert('Voucher "' + code + '" applied (placeholder)');
+      updateCheckoutTotal();
+    }
+
+    function confirmCheckout() {
+      const product = JSON.parse(sessionStorage.getItem('checkoutProduct'));
+      if (!product) {
+        alert('Error: Product data not found');
+        return;
+      }
+
+      const quantity = parseInt(document.getElementById('quantityInputCheckout').value) || 1;
+      const delivery = document.querySelector('input[name="delivery"]:checked').value;
+      const payment = document.querySelector('input[name="payment"]:checked').value;
+
+      let shippingFee = 0;
+      if (delivery === 'express') shippingFee = 750;
+      else if (delivery === 'nextday') shippingFee = 1250;
+
+      const order = {
+        orderId: 'ORD' + Date.now(),
+        items: [{
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          image: product.image,
+          quantity: quantity,
+          shop: product.shop
+        }],
+        subtotal: product.price * quantity,
+        shippingFee: shippingFee,
+        total: (product.price * quantity) + shippingFee,
+        deliveryType: delivery,
+        paymentMethod: payment,
+        status: 'Packed',
+        createdAt: new Date().toISOString()
+      };
+
+      const shipping = getLS('shipping') || [];
+      shipping.push(order);
+      setLS('shipping', shipping);
+
+      sessionStorage.removeItem('checkoutProduct');
+
+      // Close checkout modal
+      bootstrap.Modal.getInstance(document.getElementById('checkoutModal')).hide();
+
+      // Show success modal
+      const successModal = new bootstrap.Modal(document.getElementById('successModal'), {
+        backdrop: 'static',
+        keyboard: false
+      });
+      successModal.show();
+
+      // Start countdown
+      let countdown = 3;
+      const countdownElement = document.getElementById('countdown');
+      
+      const countdownInterval = setInterval(() => {
+        countdown--;
+        countdownElement.textContent = countdown;
+        
+        if (countdown <= 0) {
+          clearInterval(countdownInterval);
+          successModal.hide();
+          
+          // Redirect to profile page with shipping tab active
+          window.location.href = 'profile.html?tab=shipping';
+        }
+      }, 1000);
+    }
+
+    function setLS(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+
+    function getLS(key) {
+      const val = localStorage.getItem(key);
+      return val ? JSON.parse(val) : null;
+    }
+  </script>
+</body>
+</html>
